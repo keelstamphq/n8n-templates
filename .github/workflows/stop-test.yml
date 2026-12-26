@@ -1,0 +1,68 @@
+name: stop-test
+
+# Runs the three templates in a brand-new n8n against local mocks (model API and SMTP) and checks the
+# stop guarantees. No secrets are used. Nothing leaves the runner except the result artifact.
+on:
+  push:
+    paths:
+      - "stop-test/**"
+      - "01-per-client-spend-cap/*.json"
+      - "02-client-approval-wait-link/*.json"
+      - "03-hash-chained-agent-run-log/*.json"
+      - ".github/workflows/stop-test.yml"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  N8N_VERSION: "2.50.20"
+
+jobs:
+  stop-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The templates in this repository: every test must hold.
+          - name: v2
+            args: "--set v2"
+          # Regression check: G1a must FAIL on the old v1 spend-cap file, which had no reservation.
+          # If it passes there, the test no longer catches the problem it was written for.
+          - name: v1-regression
+            args: "--set v1 --only G1a --expect-fail G1a"
+    name: stop-test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-n8n-${{ env.N8N_VERSION }}-${{ runner.os }}
+
+      - name: Check the harness
+        working-directory: stop-test
+        run: npm run check
+
+      - name: Install n8n ${{ env.N8N_VERSION }} (locked version, throw-away folder)
+        run: npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund "n8n@${N8N_VERSION}"
+
+      - name: Run the stop test
+        run: node stop-test/run.mjs --n8n-bin "$RUNNER_TEMP/n8n/node_modules/.bin/n8n" --out stop-test/out ${{ matrix.args }}
+
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stop-test-${{ matrix.name }}
+          path: stop-test/out/
+          retention-days: 30

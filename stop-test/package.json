@@ -1,0 +1,10 @@
+{
+  "name": "n8n-templates-stop-test",
+  "private": true,
+  "type": "module",
+  "description": "Runs the three templates in a brand-new n8n against local mocks and checks the stop guarantees.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node --check run.mjs && node --check lib/util.mjs && node --check lib/mock-model.mjs && node --check lib/smtp-sink.mjs && node --check lib/n8n.mjs && node --check lib/environment.mjs && node --check lib/report.mjs && node --check tests/g1-g3-spend-cap.mjs && node --check tests/g2-approval.mjs && node --check tests/g4-run-log.mjs && node selftest.mjs"
+  }
+}
