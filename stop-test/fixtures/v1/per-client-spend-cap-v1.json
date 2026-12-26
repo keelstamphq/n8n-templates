@@ -1,0 +1,620 @@
+{
+  "name": "Stop AI calls when a client reaches their spend cap (n8n Data table)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Stop AI calls when a client hits their spend cap\n\n**Who it's for:** agencies and freelancers who run AI workflows for several clients and need a hard stop per client.\n\n### How it works\n1. Your app, agent or another workflow POSTs `{ \"client_id\": \"acme\", \"prompt\": \"...\" }` to the webhook.\n2. The workflow looks up this client's usage for the current period in an n8n Data table.\n3. Below the cap: it calls an OpenAI-compatible chat endpoint, reads the token usage the provider reports, adds it to the client's total and returns the answer.\n4. Cap reached: it returns HTTP 429 and never calls the model.\n\nUsage is counted in tokens. Set `cost_per_1k_tokens` in **Settings** if you want to count your own cost unit instead.\n\n### Setup steps\n1. Create a Data table named `client_spend` with columns `row_key`, `client_id`, `period`, `last_call_at` (string) and `spent`, `calls` (number).\n2. In **Settings**, set `default_cap`, `period` (`month`, `day` or `total`), `model` and `api_url`.\n3. Add a Header Auth credential to **Call the AI model** (e.g. `Authorization` = `Bearer <key>`).\n4. Add a Header Auth credential to the **Webhook** so only your systems can call it.\n5. Publish the workflow and send a test request.\n\n### Customization\nDifferent caps per client: put JSON such as `{\"acme\": 50000}` in `cap_overrides`.",
+        "height": 640,
+        "width": 600,
+        "color": 1
+      },
+      "id": "248eba20-e1a6-52d9-bbb5-f768d29ad415",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Receive the request\nReads `client_id` and `prompt`, adds your settings and works out which period row to use. Bad requests get HTTP 400.",
+        "height": 560,
+        "width": 860,
+        "color": 7
+      },
+      "id": "5ed1daca-a068-50f4-a254-6a2527ec4824",
+      "name": "Sticky Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Check the budget\nLoads this client's usage for the period. At or over the cap: HTTP 429, and the model is never called.",
+        "height": 560,
+        "width": 660,
+        "color": 7
+      },
+      "id": "69dd8f64-19e7-5683-b23f-157a24d8a179",
+      "name": "Sticky Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Call the model and meter it\nCalls your OpenAI-compatible endpoint, reads the token usage the provider reports, saves the new total and returns the answer.",
+        "height": 560,
+        "width": 900,
+        "color": 7
+      },
+      "id": "e7c78d6a-0b08-5248-9e99-4bf35ab7d240",
+      "name": "Sticky Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Soft cap, not a hard lock\nThe request that crosses the cap is allowed to finish, so a client can go over by one call (bounded by `max_output_tokens`). Two requests arriving at the same moment can both pass the check.",
+        "height": 180,
+        "width": 900,
+        "color": 3
+      },
+      "id": "474ad082-8f31-5074-84f1-14e0c2121306",
+      "name": "Sticky Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "spend-cap/ai",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "19fd232c-7a1d-5af4-8a27-0b2eafac5496",
+      "name": "Incoming AI request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "10f948d3-0c4c-53ab-8d76-a1ea98c1f86e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d6cde0f1-f647-5516-8d88-e52a74088095",
+              "name": "client_id",
+              "value": "={{ $json.body.client_id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "4bd1f714-f5de-570f-bea4-b9e4316a1c81",
+              "name": "prompt",
+              "value": "={{ $json.body.prompt ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "03c7bc1d-a4ef-54af-8b66-b2591597c7c5",
+              "name": "default_cap",
+              "value": 100000,
+              "type": "number"
+            },
+            {
+              "id": "0e7a51d9-af0f-5ed8-98d5-ebb89b404e68",
+              "name": "cap_overrides",
+              "value": "{}",
+              "type": "string"
+            },
+            {
+              "id": "c0951d98-eb1b-5ab8-ab0b-faccbaa2498d",
+              "name": "period",
+              "value": "month",
+              "type": "string"
+            },
+            {
+              "id": "69811b1e-18c2-59b6-9a08-935f4add1b8e",
+              "name": "cost_per_1k_tokens",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "58f35d29-38cc-5b2c-afac-6ae062b75af6",
+              "name": "api_url",
+              "value": "https://api.openai.com/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "id": "f642b24d-f741-59e6-962b-ba4e4394359c",
+              "name": "model",
+              "value": "YOUR_MODEL_NAME",
+              "type": "string"
+            },
+            {
+              "id": "1bb6baf9-eae3-5a98-a2fc-65dcbe22ceae",
+              "name": "max_output_tokens",
+              "value": 512,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb1a9587-0324-5486-81a4-2e437cb0d77a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Works out which usage row this request belongs to and which cap applies.\nconst s = $input.first().json;\nconst clientId = String(s.client_id ?? '').trim();\nconst prompt = String(s.prompt ?? '');\n\n// Period key (UTC): month -> 2026-01, day -> 2026-01-31, total -> all-time\nconst now = new Date().toISOString();\nconst mode = String(s.period || 'month').toLowerCase();\nconst period = mode === 'day' ? now.slice(0, 10) : mode === 'total' ? 'all-time' : now.slice(0, 7);\n\n// Optional per-client caps, e.g. {\"acme\": 50000}\nlet overrides = {};\ntry {\n  overrides = JSON.parse(s.cap_overrides || '{}');\n} catch (e) {\n  overrides = {};\n}\nconst cap = Number(overrides[clientId] ?? s.default_cap);\n\nlet error = null;\nif (!/^[A-Za-z0-9._:@-]{1,100}$/.test(clientId)) error = 'client_id is missing or has characters other than letters, digits and . _ : @ -';\nelse if (!prompt.trim()) error = 'prompt is missing';\nelse if (!Number.isFinite(cap) || cap < 0) error = 'No valid cap is configured for this client';\n\nconst costPer1k = Number(s.cost_per_1k_tokens) || 0;\nreturn [{\n  json: {\n    valid: error === null,\n    error,\n    client_id: clientId,\n    prompt,\n    period,\n    row_key: `${clientId}|${period}`,\n    cap,\n    unit: costPer1k > 0 ? 'cost units' : 'tokens',\n    cost_per_1k_tokens: costPer1k,\n    api_url: s.api_url,\n    model: s.model,\n    max_output_tokens: Number(s.max_output_tokens) || 512,\n  },\n}];\n"
+      },
+      "id": "05a59d25-6cdb-556f-a91e-60dcbced0eff",
+      "name": "Resolve client and period",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8f909301-3b32-564f-9b7a-8440e9254636",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fbd979f0-4d17-5534-9d94-35791b225205",
+      "name": "Valid request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'invalid_request', message: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "d2adb080-b485-5420-a98f-64975806a2ba",
+      "name": "Reject: bad request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "client_spend"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "row_key",
+              "condition": "eq",
+              "keyValue": "={{ $json.row_key }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "514cc501-7bf8-53ac-bedf-a2c71a5b2022",
+      "name": "Get usage this period",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compares what this client has used so far with the cap.\nconst req = $('Resolve client and period').first().json;\nconst row = $input.first().json || {};\nconst spent = Number(row.spent) || 0;\nconst calls = Number(row.calls) || 0;\n\nreturn [{\n  json: {\n    ...req,\n    spent_before: spent,\n    calls_before: calls,\n    allowed: spent < req.cap,\n  },\n}];\n"
+      },
+      "id": "8295c87d-bcfa-59a3-bf7b-23939020bd66",
+      "name": "Check the cap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cfd453e-90a8-5989-b202-10014b229564",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dfe817e9-ce2b-552e-a8f6-5cfd55783478",
+      "name": "Under the cap?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'spend_cap_reached', client_id: $json.client_id, period: $json.period, spent: $json.spent_before, cap: $json.cap, unit: $json.unit, message: 'This client has reached its limit for the current period.' } }}",
+        "options": {
+          "responseCode": 429
+        }
+      },
+      "id": "7643c0a0-9f31-5f55-819d-54ed23e84555",
+      "name": "Reject: cap reached",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.api_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.model, max_tokens: $json.max_output_tokens, messages: [{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "8e7eb57b-5556-568c-9d38-7b4eeeb36965",
+      "name": "Call the AI model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads the token usage from the provider's response and adds it to the client's total.\nconst req = $('Check the cap').first().json;\nconst res = $input.first().json;\nconst answer = res.choices?.[0]?.message?.content ?? '';\n\nlet tokens = Number(res.usage?.total_tokens);\nif (!Number.isFinite(tokens) || tokens <= 0) {\n  tokens = (Number(res.usage?.prompt_tokens) || 0) + (Number(res.usage?.completion_tokens) || 0);\n}\nlet measured = 'reported by provider';\nif (!tokens) {\n  // The provider did not report usage: rough estimate of ~4 characters per token.\n  tokens = Math.ceil((req.prompt.length + answer.length) / 4);\n  measured = 'estimated';\n}\n\nconst round = (n) => Math.round(n * 1e6) / 1e6;\nconst thisCall = req.cost_per_1k_tokens > 0 ? round((tokens / 1000) * req.cost_per_1k_tokens) : tokens;\nconst spent = round(req.spent_before + thisCall);\n\nreturn [{\n  json: {\n    row: {\n      row_key: req.row_key,\n      client_id: req.client_id,\n      period: req.period,\n      spent,\n      calls: req.calls_before + 1,\n      last_call_at: new Date().toISOString(),\n    },\n    response: {\n      client_id: req.client_id,\n      answer,\n      usage: {\n        this_call: thisCall,\n        tokens,\n        measured,\n        spent,\n        cap: req.cap,\n        remaining: Math.max(round(req.cap - spent), 0),\n        unit: req.unit,\n        period: req.period,\n      },\n    },\n  },\n}];\n"
+      },
+      "id": "13d4918e-08f2-5ca2-a96b-aef133ad754b",
+      "name": "Measure usage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "client_spend"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "row_key",
+              "condition": "eq",
+              "keyValue": "={{ $json.row.row_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_key": "={{ $json.row.row_key }}",
+            "client_id": "={{ $json.row.client_id }}",
+            "period": "={{ $json.row.period }}",
+            "spent": "={{ $json.row.spent }}",
+            "calls": "={{ $json.row.calls }}",
+            "last_call_at": "={{ $json.row.last_call_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "row_key",
+              "displayName": "row_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "spent",
+              "displayName": "spent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "calls",
+              "displayName": "calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_call_at",
+              "displayName": "last_call_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4ab96a34-6f54-54b6-bdbd-9a0f808ef126",
+      "name": "Save usage",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Measure usage').first().json.response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "35d36ec9-f033-524e-8f7f-dc05ec87a9a3",
+      "name": "Return the answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2260,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Incoming AI request": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Resolve client and period",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve client and period": {
+      "main": [
+        [
+          {
+            "node": "Valid request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid request?": {
+      "main": [
+        [
+          {
+            "node": "Get usage this period",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject: bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get usage this period": {
+      "main": [
+        [
+          {
+            "node": "Check the cap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the cap": {
+      "main": [
+        [
+          {
+            "node": "Under the cap?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Under the cap?": {
+      "main": [
+        [
+          {
+            "node": "Call the AI model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject: cap reached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call the AI model": {
+      "main": [
+        [
+          {
+            "node": "Measure usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Measure usage": {
+      "main": [
+        [
+          {
+            "node": "Save usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save usage": {
+      "main": [
+        [
+          {
+            "node": "Return the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

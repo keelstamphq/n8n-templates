@@ -22,11 +22,13 @@ The files contain no credentials, API keys or personal data. Email addresses and
 
 ## Tested with
 
-Self-hosted n8n 2.41.6 on Node.js 24 with the default SQLite database, against a local mock of the OpenAI Chat Completions API and a local SMTP catcher. The files were imported with the n8n command line (`n8n import:workflow`). Not tested: the real OpenAI API, n8n Cloud, Postgres, queue mode, real email delivery and import through the editor. All three templates need an n8n version with Data tables. All nodes are built into n8n; no community nodes are needed. Each folder's README lists what was tested.
+The three templates run in a brand-new n8n 2.50.20 in GitHub Actions on every change and once a week: 11 tests that they stop when they should. [See the runs](https://github.com/keelstamphq/n8n-templates/actions/workflows/stop-test.yml) · [What is tested](stop-test/README.md)
+
+Before release they were also tested by hand: self-hosted n8n 2.41.6 on Node.js 24 with the default SQLite database, against a local mock of the OpenAI Chat Completions API and a local SMTP catcher. The files were imported with the n8n command line (`n8n import:workflow`). Not tested: the real OpenAI API, n8n Cloud, Postgres, queue mode, real email delivery and import through the editor. All three templates need an n8n version with Data tables. All nodes are built into n8n; no community nodes are needed. Each folder's README lists what was tested.
 
 ## Keelstamp
 
-The templates work on their own; you do not need Keelstamp to use them. They were made by the team behind [Keelstamp](https://keelstamp.com), which is in development. Nothing is released yet. If you want a seat when it is, the Founding Partner pre-order is open: [keelstamp.com/founding](https://keelstamp.com/founding?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates).
+The templates work on their own; you do not need Keelstamp to use them. They were made by the team behind [Keelstamp](https://keelstamp.com/?utm_source=github&utm_medium=readme&utm_campaign=n8n_templates): client approval, hard cost caps and verifiable receipts for agencies running AI automations. The hosted product is in development and not for sale yet.
 
 ## License
 
