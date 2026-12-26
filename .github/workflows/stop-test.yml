@@ -1,7 +1,7 @@
 name: stop-test
 
-# Runs the three templates in a brand-new n8n against local mocks (model API and SMTP) and checks the
-# stop guarantees. No secrets are used. Nothing leaves the runner except the result artifact.
+# Runs the three templates in a brand-new n8n against local mocks (model API and SMTP) and checks
+# that they stop when they should. No secrets are used. Nothing leaves the runner except the result artifact.
 on:
   push:
     paths:
@@ -37,14 +37,14 @@ jobs:
             args: "--set v1 --only G1a --expect-fail G1a"
     name: stop-test (${{ matrix.name }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Cache npm
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm
           key: npm-n8n-${{ env.N8N_VERSION }}-${{ runner.os }}
@@ -61,7 +61,7 @@ jobs:
 
       - name: Upload the result
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: stop-test-${{ matrix.name }}
           path: stop-test/out/
