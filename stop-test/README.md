@@ -33,4 +33,4 @@ npm install --prefix /tmp/n8n "n8n@2.50.20"
 node stop-test/run.mjs --n8n-bin /tmp/n8n/node_modules/.bin/n8n
 ```
 
-Uses ports 5678-5699 and 2525-2545 on 127.0.0.1. `cd stop-test && npm run check` checks the harness without n8n.
+Uses ports 5670-5698 and 2525-2545 on 127.0.0.1. `cd stop-test && npm run check` checks the harness without n8n.
