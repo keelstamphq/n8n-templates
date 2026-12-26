@@ -35,19 +35,19 @@ const TEMPLATES = {
 };
 
 const GROUPS = [
-  { key: "spend", ports: { n8n: 5678, model: 5679, smtp: 2525 }, setup: (env, wf) => setupSpendCap(env, wf, set), tests: [
+  { key: "spend", ports: { n8n: 5678, broker: 5671, model: 5670, smtp: 2525 }, setup: (env, wf) => setupSpendCap(env, wf, set), tests: [
     ["G1a", "Spend cap: parallel calls over the budget", g1a],
     ["G1b", "Spend cap: call after the budget is used up", g1b],
     ...(set === "v1" ? [] : [["G3a", "Stop switch set during a run", g3a], ["G3b", "Stop switch before the next run", g3b]]),
   ] },
   ...(set === "v1" ? [] : [
-    { key: "approval", ports: { n8n: 5688, model: 5689, smtp: 2535 }, setup: setupApproval, tests: [
+    { key: "approval", ports: { n8n: 5688, broker: 5681, model: 5680, smtp: 2535 }, setup: setupApproval, tests: [
       ["G2a", "Approval without a valid link", g2a],
       ["G2b", "Approval link used twice", g2b],
       ["G2c", "Expired approval link", g2c],
       ["G2d", "Text changed after the form was shown", g2d],
     ] },
-    { key: "runlog", ports: { n8n: 5698, model: 5699, smtp: 2545 }, setup: setupRunLog, tests: [
+    { key: "runlog", ports: { n8n: 5698, broker: 5691, model: 5690, smtp: 2545 }, setup: setupRunLog, tests: [
       ["G4a", "Run log: a row changed afterwards", g4a],
       ["G4b", "Run log: a row deleted", g4b],
       ["G4c", "Run log: receipt check in the verification", g4c],

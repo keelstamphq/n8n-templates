@@ -11,7 +11,7 @@ export const WEBHOOK_KEY = "stop-test-webhook-key";       // test value, local o
 const OWNER = { email: "owner@stop-test.local", firstName: "Stop", lastName: "Test", password: "StopTest-Only-Local-1" };
 const BROWSER_ID = "stop-test-browser";
 
-export async function startN8n({ bin, port, logFile, extraEnv = {} }) {
+export async function startN8n({ bin, port, brokerPort, logFile, extraEnv = {} }) {
   const home = mkdtempSync(join(tmpdir(), "stop-test-n8n-"));
   const env = {
     ...process.env,
@@ -29,6 +29,9 @@ export async function startN8n({ bin, port, logFile, extraEnv = {} }) {
     N8N_SECURE_COOKIE: "false",
     N8N_PUBLIC_API_DISABLED: "false",
     N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "false",
+    // The task runner has its own port (default 5679). Each n8n in this test gets its own.
+    N8N_RUNNERS_BROKER_PORT: String(brokerPort),
+    N8N_RUNNERS_BROKER_LISTEN_ADDRESS: "127.0.0.1",
     NODE_FUNCTION_ALLOW_BUILTIN: "crypto",
     EXECUTIONS_DATA_SAVE_ON_PROGRESS: "true",
     GENERIC_TIMEZONE: "UTC",
@@ -39,11 +42,18 @@ export async function startN8n({ bin, port, logFile, extraEnv = {} }) {
   const proc = spawn(bin, ["start"], { env, stdio: ["ignore", "pipe", "pipe"] });
   proc.stdout.pipe(log);
   proc.stderr.pipe(log);
+  let exited = null;
+  proc.on("exit", (code) => { exited = code ?? "signal"; });
   const base = `http://127.0.0.1:${port}`;
-  await waitFor(async () => (await http(`${base}/healthz`, { timeoutMs: 3000 })).status === 200, {
-    timeoutMs: 180000, everyMs: 1000, what: "n8n /healthz",
-  });
-  await sleep(2000);
+  // /healthz answers before the database is migrated. Wait until n8n says it is ready and its API answers in JSON.
+  await waitFor(async () => {
+    if (exited !== null) return true;
+    if ((await http(`${base}/healthz/readiness`, { timeoutMs: 3000 })).status !== 200) return false;
+    const s = await http(`${base}/rest/settings`, { timeoutMs: 3000 });
+    return s.status === 200 && Boolean(s.json?.data);
+  }, { timeoutMs: 240000, everyMs: 1000, what: "n8n to be ready" });
+  if (exited !== null) throw new Error(`n8n stopped during start (exit ${exited}), see ${logFile}`);
+  await sleep(1000);
   const n = new N8n(base);
   n.proc = proc;
   n.home = home;
@@ -88,6 +98,7 @@ class N8n {
 
   must(r, what) {
     if (r.status < 200 || r.status >= 300) throw new Error(`${what}: HTTP ${r.status} ${r.text.slice(0, 400)}`);
+    if (r.json === null && r.text) throw new Error(`${what}: HTTP ${r.status}, but not JSON: ${r.text.slice(0, 200)}`);
     return r.json?.data ?? r.json;
   }
 

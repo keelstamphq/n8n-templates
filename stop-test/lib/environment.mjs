@@ -7,7 +7,7 @@ import { startN8n, WEBHOOK_KEY } from "./n8n.mjs";
 export async function freshEnvironment({ bin, ports, logFile }) {
   const model = await startMockModel(ports.model);
   const smtp = await startSmtpSink(ports.smtp);
-  const n8n = await startN8n({ bin, port: ports.n8n, logFile });
+  const n8n = await startN8n({ bin, port: ports.n8n, brokerPort: ports.broker, logFile });
   await n8n.setup();
   const creds = {
     webhook: await n8n.credential("Stop test webhook key", "httpHeaderAuth", { name: "X-Api-Key", value: WEBHOOK_KEY }),
